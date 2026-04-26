@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ARENA</title>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fef9f0;
+    --panel: #fff;
+    --border: #222;
+    --accent: #f7c948;
+    --red: #e8343a;
+    --blue: #2d7ef7;
+    --green: #29c76f;
+    --text: #1a1a1a;
+    --shadow: 4px 4px 0px #222;
+    --shadow-lg: 6px 6px 0px #222;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    background-image: radial-gradient(circle, #e0d8c8 1px, transparent 1px);
+    background-size: 28px 28px;
+    color: var(--text);
+    font-family: 'Nunito', sans-serif;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* LOBBY */
+  #lobby {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    animation: popIn 0.5s cubic-bezier(.34,1.56,.64,1);
+  }
+  .logo-wrap { position: relative; text-align: center; }
+  .logo {
+    font-family: 'Lilita One', cursive;
+    font-size: clamp(56px, 10vw, 110px);
+    color: var(--accent);
+    -webkit-text-stroke: 3px #222;
+    text-shadow: 6px 6px 0 #222;
+    line-height: 1;
+    letter-spacing: 4px;
+  }
+  .logo-star {
+    position: absolute;
+    top: -10px; right: -24px;
+    font-size: 28px;
+    animation: spin 4s linear infinite;
+    display: inline-block;
+  }
+  .subtitle {
+    font-size: 12px; font-weight: 800;
+    letter-spacing: 3px; color: #888;
+    text-transform: uppercase; margin-top: 4px;
+  }
+  .lobby-card {
+    background: var(--panel);
+    border: 3px solid var(--border);
+    border-radius: 20px;
+    box-shadow: var(--shadow-lg);
+    padding: 28px 36px;
+    display: flex; flex-direction: column; align-items: center; gap: 16px;
+    min-width: 300px;
+  }
+  .input-label { font-size: 12px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; color: #555; }
+  #nameInput {
+    background: #f5f0e8;
+    border: 3px solid var(--border); border-radius: 12px;
+    color: var(--text); font-family: 'Nunito', sans-serif;
+    font-size: 20px; font-weight: 900;
+    padding: 10px 20px; width: 240px; text-align: center; outline: none;
+    box-shadow: 3px 3px 0 #222; transition: transform 0.1s;
+  }
+  #nameInput:focus { transform: translate(-1px,-1px); box-shadow: 4px 4px 0 #222; }
+  #nameInput::placeholder { color: #bbb; font-size: 14px; }
+  .join-btn {
+    background: var(--accent); border: 3px solid var(--border); border-radius: 14px;
+    color: var(--text); font-family: 'Lilita One', cursive;
+    font-size: 18px; letter-spacing: 2px; padding: 12px 40px;
+    cursor: pointer; box-shadow: var(--shadow);
+    transition: transform 0.1s, box-shadow 0.1s; text-transform: uppercase;
+  }
+  .join-btn:hover { transform: translate(-2px,-2px); box-shadow: var(--shadow-lg); }
+  .join-btn:active { transform: translate(2px,2px); box-shadow: 2px 2px 0 #222; }
+  .controls-hint { font-size: 11px; font-weight: 800; color: #999; text-align: center; line-height: 1.8; }
+  .controls-hint b { color: #555; }
+
+  /* GAME */
+  #game {
+    display: none; flex-direction: column; align-items: center;
+    gap: 5px; width: 100vw; height: 100vh; padding: 6px 8px 4px;
+  }
+  .hud {
+    display: flex; align-items: center; justify-content: space-between;
+    width: 100%; flex-shrink: 0;
+  }
+  .hud-pill {
+    background: var(--panel); border: 2px solid var(--border);
+    border-radius: 999px; box-shadow: 3px 3px 0 #222;
+    padding: 5px 14px; display: flex; align-items: center; gap: 10px;
+  }
+  .player-tag { font-family: 'Lilita One', cursive; font-size: 13px; }
+  .hp-label { font-size: 10px; font-weight: 900; color: #888; }
+  .hp-bar { width: 80px; height: 10px; background: #e0e0e0; border: 2px solid #222; border-radius: 99px; overflow: hidden; }
+  .hp-fill { height: 100%; background: var(--green); border-radius: 99px; transition: width 0.3s, background 0.3s; }
+  .kd-tag { font-size: 11px; font-weight: 900; }
+  .kd-tag .k { color: var(--red); }
+  .kd-tag .d { color: #999; }
+  .hud-title {
+    font-family: 'Lilita One', cursive; font-size: 20px;
+    color: var(--accent); -webkit-text-stroke: 1.5px #222; text-shadow: 3px 3px 0 #222; letter-spacing: 3px;
+  }
+  .online-pill {
+    background: var(--green); border: 2px solid #222; border-radius: 999px;
+    box-shadow: 2px 2px 0 #222; padding: 4px 12px;
+    font-size: 11px; font-weight: 900; color: #fff;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .online-dot { width: 7px; height: 7px; background: #fff; border-radius: 50%; animation: blink 1s infinite alternate; }
+
+  .arena-wrap {
+    position: relative; border: 3px solid #222; border-radius: 12px;
+    box-shadow: 6px 6px 0 #222; overflow: hidden; flex-shrink: 0;
+  }
+  canvas { display: block; }
+
+  .scoreboard {
+    display: flex; gap: 6px; width: 100%; overflow-x: auto;
+    flex-shrink: 0; padding-bottom: 2px;
+  }
+  .score-card {
+    background: var(--panel); border: 2px solid #ddd; border-radius: 10px;
+    padding: 4px 10px; font-size: 11px; font-weight: 800; white-space: nowrap;
+    box-shadow: 2px 2px 0 #ddd;
+  }
+  .score-card.me { border-color: var(--accent); box-shadow: 2px 2px 0 #222; }
+  .score-card .sname { font-family: 'Lilita One', cursive; font-size: 10px; }
+  .score-card .stats { color: #999; margin-top: 1px; font-size: 10px; }
+  .score-card .stats .k { color: var(--red); }
+
+  #killfeed {
+    position: fixed; top: 58px; right: 10px;
+    display: flex; flex-direction: column; gap: 4px;
+    pointer-events: none; z-index: 100;
+  }
+  .kf-entry {
+    background: rgba(255,255,255,0.96); border: 2px solid #222; border-radius: 8px;
+    padding: 4px 10px; font-size: 11px; font-weight: 800; box-shadow: 2px 2px 0 #222;
+    animation: kfIn 0.3s cubic-bezier(.34,1.56,.64,1), kfOut 0.4s ease 2.6s forwards;
+  }
+  #deathOverlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(232,52,58,0.15); pointer-events: none; z-index: 200;
+    animation: deathFlash 0.4s ease;
+  }
+  #respawnMsg {
+    display: none; position: fixed; top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    font-family: 'Lilita One', cursive; font-size: 32px;
+    color: var(--red); -webkit-text-stroke: 2px #222; text-shadow: 4px 4px 0 #222;
+    z-index: 201; text-align: center;
+  }
+  #respawnMsg span { display:block; font-size:14px; color:#555; -webkit-text-stroke:0; text-shadow:none; margin-top:6px; font-family:'Nunito',sans-serif; font-weight:800; }
+  #invulMsg {
+    display: none; position: fixed; bottom: 44px; left: 50%; transform: translateX(-50%);
+    background: var(--accent); border: 2px solid #222; border-radius: 999px;
+    box-shadow: 3px 3px 0 #222; padding: 6px 18px;
+    font-size: 12px; font-weight: 900; z-index: 201;
+    animation: blink 0.6s ease infinite alternate;
+  }
+
+  @keyframes popIn { from{opacity:0;transform:scale(0.7)} to{opacity:1;transform:scale(1)} }
+  @keyframes spin { to{transform:rotate(360deg)} }
+  @keyframes kfIn { from{opacity:0;transform:translateX(20px) scale(0.8)} to{opacity:1;transform:none} }
+  @keyframes kfOut { to{opacity:0;transform:translateX(20px)} }
+  @keyframes deathFlash { 0%,100%{opacity:0} 50%{opacity:1} }
+  @keyframes blink { from{opacity:0.5} to{opacity:1} }
+</style>
+</head>
+<body>
+
+<div id="lobby">
+  <div class="logo-wrap">
+    <div class="logo">ARENA<span class="logo-star">⭐</span></div>
+    <div class="subtitle">OpenShift Demo · ULEAM ISP</div>
+  </div>
+  <div class="lobby-card">
+    <div class="input-label">Tu nombre de jugador</div>
+    <input id="nameInput" type="text" maxlength="16" placeholder="Escribe aquí..." autocomplete="off"/>
+    <button class="join-btn" onclick="joinGame()">¡JUGAR!</button>
+  </div>
+  <div class="controls-hint">
+    <b>↑ ↓ ← →</b> o <b>WASD</b> para mover &nbsp;·&nbsp; <b>ESPACIO</b> para atacar
+  </div>
+</div>
+
+<div id="game">
+  <div class="hud">
+    <div class="hud-pill">
+      <div class="player-tag" id="myTag">—</div>
+      <div class="hp-label">HP</div>
+      <div class="hp-bar"><div class="hp-fill" id="hpFill" style="width:100%"></div></div>
+      <div class="kd-tag"><span class="k" id="myKills">0</span>K &nbsp;<span class="d" id="myDeaths">0</span>D</div>
+    </div>
+    <div class="hud-title">ARENA</div>
+    <div class="online-pill"><div class="online-dot"></div><span id="onlineCount">0</span> online</div>
+  </div>
+  <div class="arena-wrap"><canvas id="canvas"></canvas></div>
+  <div class="scoreboard" id="scoreboard"></div>
+</div>
+
+<div id="killfeed"></div>
+<div id="deathOverlay"></div>
+<div id="respawnMsg">💀 ELIMINADO<span>reapareciendo...</span></div>
+<div id="invulMsg">⚡ INVULNERABLE</div>
+
+<script>
+const LOGIC_W = 1200, LOGIC_H = 700, PSIZE = 28;
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+let scale = 1, drawW = LOGIC_W, drawH = LOGIC_H;
+
+function calcScale() {
+  // HUD ~46px + scoreboard ~34px + gaps ~20px = ~100px overhead
+  const maxW = window.innerWidth - 18;
+  const maxH = window.innerHeight - 100;
+  scale = Math.min(maxW / LOGIC_W, maxH / LOGIC_H, 1);
+  drawW = Math.floor(LOGIC_W * scale);
+  drawH = Math.floor(LOGIC_H * scale);
+  canvas.width  = drawW;
+  canvas.height = drawH;
+  document.querySelector('.hud').style.maxWidth = drawW + 'px';
+  document.querySelector('.scoreboard').style.maxWidth = drawW + 'px';
+}
+window.addEventListener('resize', calcScale);
+calcScale();
+
+function sx(x){ return x * scale; }
+function sy(y){ return y * scale; }
+function ss(s){ return s * scale; }
+
+let ws, myId, players = {}, attackAnims = [];
+let keys = {}, lastKeySend = 0;
+
+// Face emojis only — colorful, render well on canvas
+const FACE_EMOJIS = [
+  '😀','😄','😁','🤩','😎','🥳','😜','🤪',
+  '🤠','😈','👿','😤','🥸','🤡','👻','💀',
+  '🐱','🐯','🦊','🐺','🐸','🐙','👽','🤖',
+  '😶‍🌫️','🫠','😭','🤯','🥵','😡','😳','🤢',
+  '🤒','💩','😇','🙂','😊','😉','😏','🤓',
+  '🧐','😬','😴','🥶','😱','😅','😆','🙃',
+  '😋','🤤','🥴','🤫','🤥','😌',
+];
+
+function drawArena() {
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, drawW, drawH);
+
+  // Subtle B&W grid
+  ctx.strokeStyle = 'rgba(0,0,0,0.055)';
+  ctx.lineWidth = 1;
+  const gs = 40 * scale;
+  for (let x = 0; x < drawW; x += gs) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,drawH); ctx.stroke(); }
+  for (let y = 0; y < drawH; y += gs) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(drawW,y); ctx.stroke(); }
+
+  // Diagonal hatching in corners for cartoon texture
+  ctx.strokeStyle = 'rgba(0,0,0,0.035)';
+  ctx.lineWidth = 1;
+  const cd = 70 * scale;
+  for (let i = -cd; i < cd*2; i += 9*scale) {
+    ctx.beginPath(); ctx.moveTo(0,i); ctx.lineTo(i,0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(drawW,drawH-cd+i); ctx.lineTo(drawW-cd+i,drawH); ctx.stroke();
+  }
+
+  // Hard border
+  ctx.strokeStyle = '#222';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(1.5, 1.5, drawW-3, drawH-3);
+}
+
+function drawPlayer(p) {
+  if (p.dead) return;
+  const isMe = p.id === myId;
+  const px = sx(p.x), py = sy(p.y), ps = ss(PSIZE);
+
+  // Drop shadow
+  ctx.beginPath();
+  ctx.ellipse(px + ss(3), py + ps*0.75, ps*0.65, ps*0.22, 0, 0, Math.PI*2);
+  ctx.fillStyle = 'rgba(0,0,0,0.15)';
+  ctx.fill();
+
+  // Invulnerability animated dashed ring
+  if (p.invulnerable) {
+    ctx.save();
+    ctx.setLineDash([ss(7), ss(5)]);
+    ctx.lineDashOffset = -(Date.now() / 55) % ss(12);
+    ctx.beginPath();
+    ctx.arc(px, py, ps + ss(11), 0, Math.PI*2);
+    ctx.strokeStyle = '#f7c948';
+    ctx.lineWidth = ss(3);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // White bubble so emoji full color pops against B&W arena
+  ctx.beginPath();
+  ctx.arc(px, py, ps + ss(5), 0, Math.PI*2);
+  ctx.fillStyle = isMe ? '#fffbe8' : '#ffffff';
+  ctx.fill();
+  ctx.strokeStyle = isMe ? '#f7c948' : '#333';
+  ctx.lineWidth = isMe ? ss(3.5) : ss(2.5);
+  ctx.stroke();
+
+  // Emoji — no filter, full native color
+  ctx.font = `${ss(PSIZE * 1.65)}px serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(p.emoji || '😀', px, py + ss(1));
+  ctx.textBaseline = 'alphabetic';
+
+  // HP bar
+  const bw = ss(52), bh = ss(8);
+  const bx = px - bw/2, by = py - ps - ss(20);
+  ctx.fillStyle = '#e5e5e5';
+  ctx.beginPath(); roundRect(ctx, bx, by, bw, bh, ss(4)); ctx.fill();
+  ctx.strokeStyle = '#333'; ctx.lineWidth = ss(1.5);
+  ctx.beginPath(); roundRect(ctx, bx, by, bw, bh, ss(4)); ctx.stroke();
+  const hp = Math.max(0,(p.hp||0)/100);
+  ctx.fillStyle = hp > 0.5 ? '#29c76f' : hp > 0.25 ? '#f7c948' : '#e8343a';
+  if (hp > 0) {
+    ctx.beginPath(); roundRect(ctx, bx+ss(2), by+ss(2), (bw-ss(4))*hp, bh-ss(4), ss(3)); ctx.fill();
+  }
+
+  // Name (white outline for readability on white canvas)
+  ctx.font = `900 ${ss(10.5)}px Nunito,sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = ss(4);
+  ctx.strokeText(p.name.toUpperCase(), px, by - ss(3));
+  ctx.fillStyle = isMe ? '#b8760a' : '#222';
+  ctx.fillText(p.name.toUpperCase(), px, by - ss(3));
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
+}
+
+function drawAttackAnims() {
+  const now = Date.now();
+  attackAnims = attackAnims.filter(a => now - a.time < 320);
+  attackAnims.forEach(a => {
+    const p = players[a.id]; if (!p) return;
+    const prog = (now - a.time) / 320;
+    const px = sx(p.x), py = sy(p.y);
+    // Cartoon burst lines
+    for (let i = 0; i < 8; i++) {
+      const ang = (i/8)*Math.PI*2;
+      const r1 = ss(PSIZE+6) + ss(6)*prog;
+      const r2 = r1 + ss(20)*(1-prog);
+      ctx.beginPath();
+      ctx.moveTo(px+Math.cos(ang)*r1, py+Math.sin(ang)*r1);
+      ctx.lineTo(px+Math.cos(ang)*r2, py+Math.sin(ang)*r2);
+      ctx.strokeStyle = a.hit ? `rgba(232,52,58,${0.9*(1-prog)})` : `rgba(45,126,247,${0.7*(1-prog)})`;
+      ctx.lineWidth = ss(3.5)*(1-prog);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(px, py, ss(PSIZE) + ss(36)*prog, 0, Math.PI*2);
+    ctx.strokeStyle = a.hit ? `rgba(232,52,58,${0.4*(1-prog)})` : `rgba(45,126,247,${0.35*(1-prog)})`;
+    ctx.lineWidth = ss(2)*(1-prog);
+    ctx.stroke();
+  });
+}
+
+function render() {
+  drawArena();
+  Object.values(players).forEach(drawPlayer);
+  drawAttackAnims();
+  requestAnimationFrame(render);
+}
+
+function sendKeys() {
+  if (!ws || ws.readyState !== 1) return;
+  const now = Date.now();
+  if (now - lastKeySend < 16) return;
+  lastKeySend = now;
+  ws.send(JSON.stringify({type:'keys', keys}));
+}
+document.addEventListener('keydown', e => {
+  keys[e.key] = true;
+  if (e.key===' '){e.preventDefault();if(ws?.readyState===1)ws.send(JSON.stringify({type:'attack'}));}
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))e.preventDefault();
+  sendKeys();
+});
+document.addEventListener('keyup', e => { keys[e.key]=false; sendKeys(); });
+setInterval(sendKeys, 50);
+
+function updateHUD() {
+  const me = players[myId]; if (!me) return;
+  const hp = me.hp||0;
+  document.getElementById('hpFill').style.width = hp+'%';
+  document.getElementById('hpFill').style.background = hp>50?'#29c76f':hp>25?'#f7c948':'#e8343a';
+  document.getElementById('myKills').textContent = me.kills||0;
+  document.getElementById('myDeaths').textContent = me.deaths||0;
+}
+
+function addKillFeed(text) {
+  const el = document.createElement('div');
+  el.className = 'kf-entry'; el.textContent = text;
+  document.getElementById('killfeed').prepend(el);
+  setTimeout(()=>el.remove(), 3100);
+}
+
+function updateScoreboard(list) {
+  const sb = document.getElementById('scoreboard');
+  sb.innerHTML = '';
+  list.sort((a,b)=>b.kills-a.kills).forEach(p=>{
+    const d = document.createElement('div');
+    d.className = 'score-card'+(p.id===myId?' me':'');
+    d.innerHTML = `<div class="sname">${players[p.id]?.emoji||''} ${p.name}</div><div class="stats"><span class="k">K:${p.kills}</span> D:${p.deaths}</div>`;
+    sb.appendChild(d);
+  });
+  document.getElementById('onlineCount').textContent = list.length;
+}
+
+async function joinGame() {
+  const name = document.getElementById('nameInput').value.trim()||'Jugador';
+  // Obtiene URL del backend desde /config (configurado como env var en OpenShift)
+  let backendUrl;
+  try {
+    const cfg = await fetch('/config').then(r => r.json());
+    backendUrl = cfg.backendUrl;
+  } catch {
+    const proto = location.protocol==='https:'?'wss':'ws';
+    backendUrl = `${proto}://${location.hostname}:8080`;
+  }
+  ws = new WebSocket(backendUrl);
+  ws.onopen = ()=>ws.send(JSON.stringify({type:'join',name}));
+  ws.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+    if (msg.type==='init') {
+      myId=msg.id;
+      msg.state.forEach(p=>players[p.id]=p);
+      document.getElementById('lobby').style.display='none';
+      document.getElementById('game').style.display='flex';
+      calcScale();
+      const me=players[myId];
+      document.getElementById('myTag').textContent=me.emoji+' '+me.name;
+      showInvulnerable(); render();
+    }
+    if(msg.type==='playerJoined'){players[msg.player.id]=msg.player;document.getElementById('onlineCount').textContent=Object.keys(players).length;}
+    if(msg.type==='playerLeft'){delete players[msg.id];document.getElementById('onlineCount').textContent=Object.keys(players).length;}
+    if(msg.type==='positions'){msg.players.forEach(p=>{if(players[p.id]){players[p.id].x=p.x;players[p.id].y=p.y;players[p.id].dead=p.dead;}});updateHUD();}
+    if(msg.type==='playerHit'){if(players[msg.id])players[msg.id].hp=msg.hp;if(msg.id===myId)updateHUD();}
+    if(msg.type==='playerDied'){
+      const dead=players[msg.deadId],killer=players[msg.killerId];
+      if(dead)dead.dead=true;
+      if(dead&&killer)addKillFeed(`${killer.emoji||''}${killer.name} eliminó a ${dead.emoji||''}${dead.name}`);
+      if(msg.deadId===myId){document.getElementById('deathOverlay').style.display='block';document.getElementById('respawnMsg').style.display='block';setTimeout(()=>document.getElementById('deathOverlay').style.display='none',400);}
+      if(killer?.id===myId)updateHUD();
+    }
+    if(msg.type==='playerRespawned'){
+      if(players[msg.id]){players[msg.id].x=msg.x;players[msg.id].y=msg.y;players[msg.id].hp=100;players[msg.id].dead=false;players[msg.id].invulnerable=true;}
+      if(msg.id===myId){document.getElementById('respawnMsg').style.display='none';showInvulnerable();updateHUD();}
+    }
+    if(msg.type==='attackAnim')attackAnims.push({id:msg.id,time:Date.now(),hit:msg.hit});
+    if(msg.type==='scoreboard'){
+      msg.players.forEach(p=>{if(players[p.id]){players[p.id].kills=p.kills;players[p.id].deaths=p.deaths;players[p.id].hp=p.hp;}});
+      updateScoreboard(msg.players);updateHUD();
+    }
+  };
+}
+
+function showInvulnerable(){
+  const el=document.getElementById('invulMsg');
+  el.style.display='block';
+  setTimeout(()=>el.style.display='none',5000);
+}
+document.getElementById('nameInput').addEventListener('keydown',e=>{if(e.key==='Enter')joinGame();});
+</script>
+</body>
+</html>
